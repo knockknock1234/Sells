@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ኒያን PRO - Global Secure System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #000b0d; color: #00f2ff; margin: 0; padding: 20px; }
+        #admin-lock { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .lock-box { background: #001a1d; padding: 40px; border: 4px solid #ff0000; border-radius: 25px; text-align: center; box-shadow: 0 0 50px rgba(255, 0, 0, 0.6); width: 90%; max-width: 450px; }
+        #main-content { display: none; }
+        .container { max-width: 1300px; margin: auto; }
+        .lang-switch { text-align: center; margin-bottom: 25px; background: #001a1d; padding: 15px; border-radius: 12px; border: 1px solid #00f2ff; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .lang-switch button { background: transparent; border: 2px solid #00f2ff; color: #00f2ff; padding: 8px 15px; cursor: pointer; border-radius: 8px; font-weight: bold; }
+        .lang-switch button.active { background: #ffff00; color: #000; }
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .card { background: #001a1d; padding: 25px; border-radius: 15px; border: 2px solid #00f2ff; }
+        input { width: 100%; padding: 12px; background: #000; border: 2px solid #00f2ff; border-radius: 8px; color: #fff; margin-bottom: 10px; box-sizing: border-box; }
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        .btn-unlock { background: #ff0000; color: #fff; box-shadow: 0 0 15px #ff0000; }
+        .btn-add { background: #00f2ff; color: #000; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: #000; font-size: 0.9em; }
+        th, td { border: 1px solid #00f2ff; padding: 10px; text-align: center; }
+        th { background: #003338; color: #ffff00; }
+        .total-box { text-align: right; font-size: 1.8em; color: #00ff00; margin-top: 15px; border-top: 2px dashed #00f2ff; padding-top: 10px; }
+        .full-width { grid-column: 1 / -1; }
+        @media (max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div id="admin-lock">
+    <div class="lock-box">
+        <h1 style="color:#ff0000; margin-bottom: 10px;">🛡️ NYAN PRO SECURED</h1>
+        <p id="lock-msg" style="color:#ffffff;">ይህ ሲስተም ለአንድ ስልክ ብቻ የተቆለፈ ነው!</p>
+        <p style="font-size: 10px; color: #888;" id="dev-id">Device Identity: Scanning...</p>
+        <hr style="border: 0.5px solid #ff0000; width: 100%; margin: 20px 0;">
+        <p id="lock-prompt" style="color:#ffff00;">እባክዎን ልዩ ኮድዎን ያስገቡ፡</p>
+        <input type="password" id="globalPass" placeholder="የፍቃድ ኮድ..." style="text-align:center; font-size: 20px;">
+        <button id="btn-unlock-text" class="btn btn-unlock" onclick="secureUnlock()">ፍቃድ አረጋግጥ</button>
+        <p id="lock-error" style="color:#ff4444; margin-top:15px; font-weight:bold;"></p>
+    </div>
+</div>
+
+<div id="main-content" class="container">
+    <div class="lang-switch">
+        <button onclick="changeLang('am')" id="btn-am" class="active">አማርኛ</button>
+        <button onclick="changeLang('en')" id="btn-en">English</button>
+        <button onclick="changeLang('or')" id="btn-or">Oromoo</button>
+        <button onclick="changeLang('tg')" id="btn-tg">ትግርኛ</button>
+        <button onclick="changeLang('gr')" id="btn-gr">ጉራጊኛ</button>
+    </div>
+
+    <div class="main-grid">
+        <div class="card">
+            <h2 id="title-reg">1. እቃ መመዝገቢያ</h2>
+            <label id="lbl-name">የእቃ ስም</label><input type="text" id="itemName">
+            <label id="lbl-price">ዋጋ</label><input type="number" id="itemPrice">
+            <label id="lbl-qty">ብዛት</label><input type="number" id="itemQty">
+            <label id="lbl-disc">ቅናሽ</label><input type="number" id="itemDisc">
+            <button class="btn btn-add" id="btn-add-text" onclick="addItem()">ወደ ዝርዝር ጨምር (+)</button>
+        </div>
+
+        <div class="card" id="receiptArea">
+            <h2 id="title-rec" style="text-align:center;">የሽያጭ ደረሰኝ</h2>
+            <p style="text-align:center;"><span id="lbl-date">Date</span>: <span id="currentDate"></span></p>
+            <table>
+                <thead>
+                    <tr><th id="th-no">ተ.ቁ</th><th id="th-item">እቃ</th><th id="th-q">ብዛት</th><th id="th-p">ዋጋ</th><th id="th-t">ድምር</th></tr>
+                </thead>
+                <tbody id="customerBody"></tbody>
+            </table>
+            <div class="total-box"><span id="lbl-total">ጠቅላላ</span>: <span id="grandTotal">0.00</span></div>
+            <button class="btn" id="btn-pdf-rec" style="background: #ff4d00; color: white;" onclick="printPDF('receiptArea', 'Receipt.pdf')">PDF አውርድ</button>
+        </div>
+
+        <div class="card full-width" id="logArea">
+            <h2 id="title-log">የሻጮች እና የቀን መቆጣጠሪያ መዝገብ</h2>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr><th id="lh-no">ተ.ቁ</th><th id="lh-gc">የፈረንጅ ቀን</th><th id="lh-et">የሀበሻ ቀን</th><th id="lh-item">ስም</th><th id="lh-qty">ብዛት</th><th id="lh-pr">ዋጋ</th><th id="lh-ds">ቅናሽ</th><th id="lh-net">ገቢ</th><th id="lh-ctrl">ቁጥጥር</th></tr>
+                    </thead>
+                    <tbody id="sellerBody"></tbody>
+                </table>
+            </div>
+            <button class="btn" id="btn-pdf-log" style="background:#00f2ff; color:#000; margin-top:10px;" onclick="printPDF('logArea', 'System_Log.pdf')">ሙሉ መዝገብ አውርድ</button>
+            <button class="btn" id="btn-clear" style="background: #ff4444; color: white; margin-top: 10px;" onclick="clearAllData()">መዝገብ አጽዳ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const masterKeys = ["NYAN-2026", "BOSS-77", "NYAN-FREE-1", "PRO-ACCESS-99", "A1B2C3D4"];
+    const deviceFingerprint = btoa(navigator.userAgent + screen.width).substring(0, 16);
+    document.getElementById('dev-id').innerText = "Device ID: " + deviceFingerprint;
+
+    window.onload = function() {
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString();
+        sessionStorage.removeItem('isAuthorized');
+        changeLang('am'); // Default
+        updateUI();
+    };
+
+    function secureUnlock() {
+        const inputKey = document.getElementById('globalPass').value;
+        const errorMsg = document.getElementById('lock-error');
+        if (!masterKeys.includes(inputKey)) {
+            errorMsg.innerText = "❌ ስህተት፡ ይህ ኮድ አይሰራም!";
+            return;
+        }
+        const boundDevice = localStorage.getItem('lock_' + inputKey);
+        if (boundDevice && boundDevice !== deviceFingerprint) {
+            errorMsg.innerText = "⚠️ ይህ ኮድ በሌላ ሰው ተይዟል! በሌላ ስልክ መጠቀም አይቻልም።";
+            return;
+        }
+        localStorage.setItem('lock_' + inputKey, deviceFingerprint);
+        sessionStorage.setItem('isAuthorized', 'true');
+        unlockContent();
+    }
+
+    function unlockContent() {
+        document.getElementById('admin-lock').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+    }
+
+    let sales = JSON.parse(localStorage.getItem('nyan_pro_sales')) || [];
+
+    function getEthiopianDate() {
+        const d = new Date();
+        let ethYear = d.getFullYear() - 8;
+        const months = ["", "መስከረም", "ጥቅምት", "ህዳር", "ታህሳስ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜ"];
+        let ethMonth = (d.getMonth() + 4) % 12 || 12;
+        return `${months[ethMonth]} ${d.getDate()}, ${ethYear}`;
+    }
+
+    function addItem() {
+        const name = document.getElementById('itemName').value;
+        const price = parseFloat(document.getElementById('itemPrice').value);
+        const qty = parseInt(document.getElementById('itemQty').value) || 0;
+        const disc = parseFloat(document.getElementById('itemDisc').value) || 0;
+        if (name && price > 0 && qty > 0) {
+            const net = (price - disc) * qty;
+            sales.push({ id: Date.now(), name, price, qty, disc, net, gcTime: new Date().toLocaleString(), ethDate: getEthiopianDate() });
+            localStorage.setItem('nyan_pro_sales', JSON.stringify(sales));
+            updateUI();
+            clearInputs();
+        }
+    }
+
+    function updateUI() {
+        const cBody = document.getElementById('customerBody');
+        const sBody = document.getElementById('sellerBody');
+        if(!cBody || !sBody) return;
+        cBody.innerHTML = ''; sBody.innerHTML = '';
+        let total = 0;
+        sales.forEach((s, i) => {
+            total += s.net;
+            cBody.innerHTML += `<tr><td>${i+1}</td><td>${s.name}</td><td>${s.qty}</td><td>${(s.price-s.disc).toFixed(2)}</td><td>${s.net.toFixed(2)}</td></tr>`;
+            sBody.innerHTML += `<tr><td>${i+1}</td><td>${s.gcTime}</td><td>${s.ethDate}</td><td>${s.name}</td><td>${s.qty}</td><td>${s.price}</td><td>${s.disc}</td><td>${s.net.toFixed(2)}</td><td><button onclick="deleteRow(${s.id})" style="background:red; color:white; border:none; cursor:pointer;">X</button></td></tr>`;
+        });
+        document.getElementById('grandTotal').innerText = total.toFixed(2);
+    }
+
+    function deleteRow(id) {
+        sales = sales.filter(s => s.id !== id);
+        localStorage.setItem('nyan_pro_sales', JSON.stringify(sales));
+        updateUI();
+    }
+
+    function clearAllData() { if(confirm("ሁሉንም መዝገብ ማጥፋት ትፈልጊያለሽ?")) { sales = []; localStorage.removeItem('nyan_pro_sales'); updateUI(); } }
+    function clearInputs() { document.getElementById('itemName').value = ''; document.getElementById('itemPrice').value = ''; document.getElementById('itemQty').value = ''; document.getElementById('itemDisc').value = ''; }
+    function printPDF(id, fileName) { const element = document.getElementById(id); html2pdf().from(element).save(fileName); }
+
+    const translations = {
+        am: { reg:"1. እቃ መመዝገቢያ", name:"የእቃ ስም", price:"ዋጋ", qty:"ብዛት", disc:"ቅናሽ", add:"ወደ ዝርዝር ጨምር (+)", rec:"የሽያጭ ደረሰኝ", date:"ቀን", no:"ተ.ቁ", item:"እቃ", q:"ብዛት", p:"ዋጋ", t:"ድምር", total:"ጠቅላላ", log:"የሻጮች መቆጣጠሪያ መዝገብ", pdf:"PDF አውርድ", clear:"መዝገብ አጽዳ", gc:"የፈረንጅ ቀን", et:"የሀበሻ ቀን", pr:"ዋጋ", ds:"ቅናሽ", net:"ገቢ", ctrl:"ቁጥጥር" },
+        en: { reg:"1. Item Registration", name:"Item Name", price:"Price", qty:"Qty", disc:"Discount", add:"Add to List (+)", rec:"Sales Receipt", date:"Date", no:"No.", item:"Item", q:"Qty", p:"Price", t:"Total", total:"Total", log:"Sales Control Log", pdf:"Download PDF", clear:"Clear All Records", gc:"G.C Date", et:"ETH Date", pr:"Price", ds:"Disc", net:"Net", ctrl:"Control" },
+        or: { reg:"1. Galmeessaa Meeshaa", name:"Maqaa Meeshaa", price:"Gatii", qty:"Baay'ina", disc:"Hir'isni", add:"Tarreetti Dabali (+)", rec:"Nagahee Gurgurtaa", date:"Guyyaa", no:"Lakk.", item:"Meeshaa", q:"Baay'ina", p:"Gatii", t:"Ida'ama", total:"Waliigala", log:"Gabaasa To'annoo", pdf:"PDF Buusi", clear:"Galmee Haqi", gc:"Guyyaa G.C", et:"Guyyaa ETH", pr:"Gatii", ds:"Hir", net:"Net", ctrl:"To'annoo" },
+        tg: { reg:"1. መመዝገቢ ኣቑሑት", name:"ስም ኣቑሑት", price:"ዋጋ", qty:"ብዝሒ", disc:"ቅናሽ", add:"ናብ ዝርዝር ወስኽ (+)", rec:"ደረሰኝ መሸጣ", date:"ዕለት", no:"ተ.ቑ", item:"ኣቑሑት", q:"ብዝሒ", p:"ዋጋ", t:"ድምር", total:"ጠቕላላ", log:"መዝገብ ተቖጻጻሪ", pdf:"PDF ኣውርድ", clear:"መዝገብ ኣጽሪ", gc:"ዕለት ፈረንጂ", et:"ዕለት ትግርኛ", pr:"ዋጋ", ds:"ቅናሽ", net:"ኣታዊ", ctrl:"ተቖጻጻሪ" },
+        gr: { reg:"1. የእቃ መመዝገቢያ", name:"የእቃ ስም", price:"ዋጋ", qty:"ብዛት", disc:"ቅናሽ", add:"ወደ ዝርዝር ጨምር (+)", rec:"የሽያጭ ደረሰኝ", date:"ቀን", no:"ተ.ቁ", item:"እቃ", q:"ብዛት", p:"ዋጋ", t:"ድምር", total:"ጠቅላላ", log:"የሻጮች መቆጣጠሪያ መዝገብ", pdf:"PDF አውርድ", clear:"መዝገብ አጽዳ", gc:"የፈረንጅ ቀን", et:"የሀበሻ ቀን", pr:"ዋጋ", ds:"ቅናሽ", net:"ገቢ", ctrl:"ቁጥጥር" }
+    };
+
+    function changeLang(lang) {
+        const t = translations[lang];
+        document.querySelectorAll('.lang-switch button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + lang).classList.add('active');
+        
+        document.getElementById('title-reg').innerText = t.reg;
+        document.getElementById('lbl-name').innerText = t.name;
+        document.getElementById('lbl-price').innerText = t.price;
+        document.getElementById('lbl-qty').innerText = t.qty;
+        document.getElementById('lbl-disc').innerText = t.disc;
+        document.getElementById('btn-add-text').innerText = t.add;
+        document.getElementById('title-rec').innerText = t.rec;
+        document.getElementById('lbl-date').innerText = t.date;
+        document.getElementById('th-no').innerText = t.no;
+        document.getElementById('th-item').innerText = t.item;
+        document.getElementById('th-q').innerText = t.q;
+        document.getElementById('th-p').innerText = t.p;
+        document.getElementById('th-t').innerText = t.t;
+        document.getElementById('lbl-total').innerText = t.total;
+        document.getElementById('title-log').innerText = t.log;
+        document.getElementById('btn-pdf-rec').innerText = t.pdf;
+        document.getElementById('btn-pdf-log').innerText = t.pdf;
+        document.getElementById('btn-clear').innerText = t.clear;
+        
+        document.getElementById('lh-no').innerText = t.no;
+        document.getElementById('lh-gc').innerText = t.gc;
+        document.getElementById('lh-et').innerText = t.et;
+        document.getElementById('lh-item').innerText = t.item;
+        document.getElementById('lh-qty').innerText = t.q;
+        document.getElementById('lh-pr').innerText = t.pr;
+        document.getElementById('lh-ds').innerText = t.ds;
+        document.getElementById('lh-net').innerText = t.net;
+        document.getElementById('lh-ctrl').innerText = t.ctrl;
+    }
+</script>
+</body>
+</html>
